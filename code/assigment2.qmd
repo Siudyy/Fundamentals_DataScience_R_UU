@@ -147,3 +147,23 @@ Current size of the data-set after selection: `{r} nrow(df)` rows and `{r} ncol(
 ```{r}
 
 ```
+### Variable interactions
+```{r}
+library("corrplot")
+cor_matrix <- cor(df, use = "pairwise.complete.obs")
+corrplot(cor_matrix, method = "color",
+		 addCoef.col = "black",
+		 number.digits = 2)
+```
+
+The predictors are only weakly to moderately correlated with each other with the strongest relationship being household income and education, so multicollinearity should not be a problem in the model.
+
+#### Political interest exploration
+
+```{r}
+summary(df[["political.interest"]])
+barplot(table(df[["political.interest"]]),
+		main = "Frequencies of Political Interest levels",
+		xlab = "Political Interest (1 = not at all, 4 = very)")
+```
+Most respondents fall in the middle categories ("hardly" or "quite" interested). Few people are very interested in politics. Since this data is ordinal it is less useful to analyse the mean level of political interest.
