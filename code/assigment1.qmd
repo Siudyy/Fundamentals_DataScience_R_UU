@@ -150,6 +150,14 @@ Current size of the data-set after selection: `{r} nrow(df)` rows and `{r} ncol(
 
 Note: We take the assumption that variables trust.in.politicians, education, household.income and political.interest are evenly spaced. Even though the original variables are ordinal. Do we keep them numeric? switch them to ordinal? For linear Regression use numeric, but also add Spearman correlations and frequency tables to our data analysis?
 
+This analyses started with a summary of the data. 
+
+```{r}
+head(df)
+summary (df)
+```
+
+
 #### Education
 
 education is measured using the EISCED variable, which classifies respondents into ordered categories. A frequency table was used to examine the distribution.
@@ -191,6 +199,40 @@ df |>
 ```
 
 We can see that the lowest education level had also the lowest mean trust. The highest education level had the highest mean trust. Standard deviations remained relatively the same. The results suggest a slight increase in mean trust in politicians as education increases.
+
+
+#### Age
+The survey registered the age of participants. First a basic summary is given of the variable. 
+
+```{r}
+summary(df$age)
+```
+
+A frequency table is used to examine the distribution.  
+
+```{r}
+ggplot(df, aes(x=age))+ 
+	geom_histogram(binwidth = 1, colour = "white")+
+	scale_x_continuous(breaks = seq(15, 90, by = 5)) +
+	labs (x="age groups", 
+				y= "Frequency", 
+				title= "Age frequency table")+
+	theme_minimal()
+
+```
+
+Next, we investigate the relationship between age and trust in politics. This by plotting the linear trend line and a non lineair trend line to examine the kind of relationship. 
+
+```{r}
+ggplot(df, aes(x=age, y=trust.in.politicians)) + 
+	geom_jitter(alpha = 0.05, width = 0.3, height = 0.3)+ #widht and height used for dispersion
+	geom_smooth(method="lm", colour="red", se = FALSE)+
+	geom_smooth(method="loess", colour="blue", se = FALSE )+ 
+	labs(x="Leeftijd",
+			 y="Trust in politicians(0-9)")+
+	theme_minimal()
+
+```
 
 #### Household Income
 
@@ -243,12 +285,6 @@ ggplot(data = hi_trust_df, aes(x = as.factor(household.income), y=means)) +
 ```
 
 In the mean trust in politicians by household income graph we see a pretty clear correlation between the 10th decile of income the participants belonged to and their trust in politicians. Going from the lowest value of 2.90 at the 1st decile and climbing each decile with the 10th decile having the highest trust with a mean of 4.13. These means have been rounded to 2 decimals.
-
-
-
-
-
-
 
 
 
