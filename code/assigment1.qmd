@@ -163,12 +163,10 @@ We want to make one variable for trust so it is somewhat continous.
 
 ```{r}
 
-df$mean.of.trust <- rowMeans(df[, c("trust.in.parliament", "trust.in.legal.system", "trust.in.police", 
-			 "trust.in.politicians",
-			 "trust.in.political.parties")], na.rm = TRUE)
+df$trust.in.government.system <- rowMeans(df[, c("trust.in.parliament", "trust.in.legal.system", "trust.in.police",
+			 "trust.in.politicians", "trust.in.political.parties")], 
+			 na.rm = TRUE)
 
-summary(df)
-head(df)
 
 
 ```
