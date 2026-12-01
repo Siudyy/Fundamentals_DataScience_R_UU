@@ -29,6 +29,7 @@ format:
 library(tidyverse)
 library(ggplot2)
 library(here)
+library(corrplot)
 
 # Define variables pointing to the relevant directories
 dataDir <- "data"
@@ -150,13 +151,12 @@ Current size of the data-set after selection: `{r} nrow(df)` rows and `{r} ncol(
 
 Note: We take the assumption that variables trust.in.politicians, education, household.income and political.interest are evenly spaced. Even though the original variables are ordinal. Do we keep them numeric? switch them to ordinal? For linear Regression use numeric, but also add Spearman correlations and frequency tables to our data analysis?
 
-This analyses started with a summary of the data. 
+This analyses started with a summary of the data.
 
 ```{r}
 head(df)
 summary (df)
 ```
-
 
 #### Education
 
@@ -200,15 +200,15 @@ df |>
 
 We can see that the lowest education level had also the lowest mean trust. The highest education level had the highest mean trust. Standard deviations remained relatively the same. The results suggest a slight increase in mean trust in politicians as education increases.
 
-
 #### Age
-The survey registered the age of participants. First a basic summary is given of the variable. 
+
+The survey registered the age of participants. First a basic summary is given of the variable.
 
 ```{r}
 summary(df$age)
 ```
 
-A frequency table is used to examine the distribution.  
+A frequency table is used to examine the distribution.
 
 ```{r}
 ggplot(df, aes(x=age))+ 
@@ -221,7 +221,7 @@ ggplot(df, aes(x=age))+
 
 ```
 
-Next, we investigate the relationship between age and trust in politics. This by plotting the linear trend line and a non lineair trend line to examine the kind of relationship. 
+Next, we investigate the relationship between age and trust in politics. This by plotting the linear trend line and a non lineair trend line to examine the kind of relationship.
 
 ```{r}
 ggplot(df, aes(x=age, y=trust.in.politicians)) + 
@@ -236,7 +236,7 @@ ggplot(df, aes(x=age, y=trust.in.politicians)) +
 
 #### Household Income
 
-We ensure we view household income as a categorical variable by making it a factor and then create a graph so we can view the distribution as a bar graph for each of the decile categories. 
+We ensure we view household income as a categorical variable by making it a factor and then create a graph so we can view the distribution as a bar graph for each of the decile categories.
 
 ```{r}
 ggplot(data = df, aes(x = as.factor(household.income)))+
@@ -250,9 +250,11 @@ ggplot(data = df, aes(x = as.factor(household.income)))+
 	theme_linedraw()
 
 ```
+
 We see a relatively even distribution over the different household incomes, with the 7th decile having the most data points 4431 and the 9th having the least with 3234. Between them they have a difference of `{r} 4431 - 3234` data points. Additionally, we can see a very large amount of NA's at 10428 data points.
 
 Now let's examine the the household incomes compared to the trust in politicians.
+
 ```{r}
 #boxplot of Trust in politicians by household income. Used to consider outliers and individual spread over each group.
 ggplot(data = df, mapping = aes(x = as.factor(household.income), y= trust.in.politicians )) +
@@ -286,5 +288,24 @@ ggplot(data = hi_trust_df, aes(x = as.factor(household.income), y=means)) +
 
 In the mean trust in politicians by household income graph we see a pretty clear correlation between the 10th decile of income the participants belonged to and their trust in politicians. Going from the lowest value of 2.90 at the 1st decile and climbing each decile with the 10th decile having the highest trust with a mean of 4.13. These means have been rounded to 2 decimals.
 
+#### Political interest
 
+```{r}
+cor_matrix <- cor(df, use = "pairwise.complete.obs")
+corrplot(cor_matrix, method = "color",
+				 addCoef.col = "black",
+				 number.digits = 2)
+```
 
+Most respondents fall in the middle categories ("hardly" or "quite" interested). Few people are very interested in politics. Since this data is ordinal it is less useful to analyse the mean level of political interest.
+
+### Variable interactions
+
+```{r}
+summary(df[["political.interest"]])
+barplot(table(df[["political.interest"]]),
+				main = "Frequencies of Political Interest levels",
+				xlab = "Political Interest (1 = not at all, 4 = very)")
+```
+
+The predictors are only weakly to moderately correlated with each other with the strongest relationship being household income and education, so multicollinearity should not be a problem in the model.
