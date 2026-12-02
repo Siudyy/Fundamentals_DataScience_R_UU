@@ -49,15 +49,19 @@ Current size of the data-set: `{r} nrow(full_data)` rows and `{r} ncol(full_data
 
 ```{r}
 # Select the columns we will need and store it in a new table based on the codebook.
-df <- select(full_data, trstplt, agea, eisced, hinctnta, polintr)
+df <- select(full_data, agea, eisced, hinctnta, polintr, trstprl, trstlgl, trstplc, trstplt, trstprt)
 
 # Rename columns so the names are more readable based on the codebook
 df <- rename(df, 
 			 age                  = agea,
-		   trust.in.politicians = trstplt,
-			 education            = eisced, 
+		   education            = eisced, 
 			 household.income     = hinctnta, 
 			 political.interest   = polintr,
+			 trust.in.parliament= trstprl, 
+			 trust.in.legal.system = trstlgl,
+			 trust.in.police = trstplc, 
+			 trust.in.politicians = trstplt,
+			 trust.in.political.parties = trstprt
 			 )
 ```
 
@@ -81,12 +85,32 @@ filter_values <- c(55, 66, 77, 88, 99)
 
 df <- df |>
 	mutate(
+		trust.in.parliament = replace(
+			trust.in.parliament,
+			trust.in.parliament %in% filter_values,
+			NA
+		),
+		trust.in.legal.system = replace (
+			trust.in.legal.system,
+			trust.in.legal.system %in% filter_values,
+			NA
+		),
+		trust.in.police = replace (
+			trust.in.police,
+			trust.in.police %in% filter_values,
+			NA
+		),
 		trust.in.politicians = replace(
 			trust.in.politicians,
 			trust.in.politicians %in% filter_values,
 			NA
 		),
-		household.income = replace(
+		trust.in.political.parties = replace(
+			trust.in.political.parties, 
+			trust.in.political.parties %in% filter_values,
+			NA
+		),
+			household.income = replace(
 			household.income,
 			household.income %in% filter_values,
 			NA
@@ -133,6 +157,22 @@ df <- df |>
 		)
 	)
 ```
+
+
+#### **mean of trust**
+We want to make one variable for trust so it is somewhat continous. 
+
+```{r}
+
+df$trust.in.government.system <- rowMeans(df[, c("trust.in.parliament", "trust.in.legal.system", "trust.in.police",
+			 "trust.in.politicians", "trust.in.political.parties")], 
+			 na.rm = TRUE)
+
+
+
+```
+
+
 
 #### **Reverse Encoding**
 
