@@ -16,9 +16,19 @@ format:
 
 - Convert some variables into factors? (education, income, and such)
 
+- Correlation table also uses variables that we use to make trust in govermnet, these need to go out
+
+- Check the entire workflow, see the error's i have changed the Trust in Politicians to trust in government so look if the analyses still match.
+
+- Add code comments
+
+- Make it an actual report
+
+- Prettier graphs, reread everything for actual logic
+
 ### **Research questions**
 
-*Linear regression:* Can we predict how much someone trusts politicians based on their education, age, political interest and income?
+*Linear regression:* Can we predict how much someone trusts govermental systems based on their education, age, political interest and income?
 
 ### **Data pre-processing**
 
@@ -158,9 +168,9 @@ df <- df |>
 	)
 ```
 
+#### Trust in Government system
 
-#### **mean of trust**
-We want to make one variable for trust so it is somewhat continous. 
+We want to make one variable for trust so it is somewhat continous.
 
 ```{r}
 
@@ -168,11 +178,27 @@ df$trust.in.government.system <- rowMeans(df[, c("trust.in.parliament", "trust.i
 			 "trust.in.politicians", "trust.in.political.parties")], 
 			 na.rm = TRUE)
 
-
-
 ```
 
+### Changing Data Types
 
+```{r}
+# Education is ordinal (EISCED 1-7), so we treat it as categorical.
+# Level 1 (lowest) becomes the reference group.
+df <- mutate(df,
+		  education = factor(
+			education,
+			levels = 1:7,
+			labels = c("I: < lower sec", "II: lower sec",
+								 "IIIb: lower upper sec", "IIIa: upper upper sec",
+								 "IV: adv. vocational", "V1: bachelor",
+								 "V2: master+")
+			)
+		)
+
+# Check the dummy coding
+contrasts(df$education)
+```
 
 #### **Reverse Encoding**
 
@@ -189,8 +215,6 @@ Current size of the data-set after selection: `{r} nrow(df)` rows and `{r} ncol(
 
 ## Explorative Data Analysis
 
-Note: We take the assumption that variables trust.in.politicians, education, household.income and political.interest are evenly spaced. Even though the original variables are ordinal. Do we keep them numeric? switch them to ordinal? For linear Regression use numeric, but also add Spearman correlations and frequency tables to our data analysis?
-
 This analyses started with a summary of the data.
 
 ```{r}
@@ -204,11 +228,10 @@ education is measured using the EISCED variable, which classifies respondents in
 
 ```{r}
 ggplot(df, aes(x = education)) +
-	geom_histogram() +
+	geom_bar() +
 	labs(x = "Education level (EISCED)",
 			 y = "Frequency",
-			 title = "Education level frequency table") +
-	stat_bin(binwidth = 0.5) +
+			 title = "Distribution of education level") +
 	theme_minimal()
 ```
 
@@ -217,12 +240,12 @@ The results show that category 4 is the most represented and category 1 the leas
 Next we calculated the mean trust in politicians per education level, as shown in the boxplot and table below.
 
 ```{r}
-ggplot(df, aes(x = factor(education), y = trust.in.politicians)) +
+ggplot(df, aes(x = education, y = trust.in.government.system)) +
 	geom_boxplot() +
 	labs(
-		title = "Trust in Politicians by Education Level",
+		title = "Trust in Govermnet Systems by Education Level",
 		x = "Education level (EISCED)",
-		y = "Trust in politicians (0–10)"
+		y = "Trust in government system (0–10)"
 	) +
 	theme_minimal()
 ```
@@ -232,8 +255,8 @@ df |>
 	group_by(education) |>
 	summarise(
 		n = n(),
-		mean_trust = mean(trust.in.politicians, na.rm = TRUE),
-		sd_trust = sd(trust.in.politicians, na.rm = TRUE)
+		mean_trust = mean(trust.in.government.system, na.rm = TRUE),
+		sd_trust = sd(trust.in.government.system, na.rm = TRUE)
 	)
 
 ```
@@ -261,10 +284,10 @@ ggplot(df, aes(x=age))+
 
 ```
 
-Next, we investigate the relationship between age and trust in politics. This by plotting the linear trend line and a non lineair trend line to examine the kind of relationship.
+Next, we investigate the relationship between age and trust in government system. This by plotting the linear trend line and a non lineair trend line to examine the kind of relationship.
 
 ```{r}
-ggplot(df, aes(x=age, y=trust.in.politicians)) + 
+ggplot(df, aes(x=age, y=trust.in.government.system)) + 
 	geom_jitter(alpha = 0.05, width = 0.3, height = 0.3)+ #widht and height used for dispersion
 	geom_smooth(method="lm", colour="red", se = FALSE)+
 	geom_smooth(method="loess", colour="blue", se = FALSE )+ 
@@ -297,19 +320,19 @@ Now let's examine the the household incomes compared to the trust in politicians
 
 ```{r}
 #boxplot of Trust in politicians by household income. Used to consider outliers and individual spread over each group.
-ggplot(data = df, mapping = aes(x = as.factor(household.income), y= trust.in.politicians )) +
+ggplot(data = df, mapping = aes(x = as.factor(household.income), y= trust.in.government.system )) +
 	geom_boxplot() +
 	labs(
 		title = "Trust in politicians by household income",
 		x = "Household income per decile",
-		y = "Trust in politicians (0-10)"
+		y = "trust in government system (0-10)"
 	)
 
 # mean and standard deviation per group
 hi_trust_df <- df |> group_by(household.income) |> 
 			summarise(
-				means = mean(trust.in.politicians, na.rm = TRUE),
-				sd_trust = sd(trust.in.politicians, na.rm = TRUE)
+				means = mean(trust.in.government.system, na.rm = TRUE),
+				sd_trust = sd(trust.in.government.system, na.rm = TRUE)
 			)
 
 # plotting mean and standard deviation per group for further analysis 
@@ -320,7 +343,7 @@ ggplot(data = hi_trust_df, aes(x = as.factor(household.income), y=means)) +
     aes(ymin = means - sd_trust, ymax = means + sd_trust),
     width = 0.2) +
 	labs(
-		title = "Mean Trust in politicians by household income",
+		title = "Mean trust in government system by household income",
 		x = "Household income per decile",
 		y = "Mean Trust (0-10)" )
 
@@ -331,10 +354,10 @@ In the mean trust in politicians by household income graph we see a pretty clear
 #### Political interest
 
 ```{r}
-cor_matrix <- cor(df, use = "pairwise.complete.obs")
-corrplot(cor_matrix, method = "color",
-				 addCoef.col = "black",
-				 number.digits = 2)
+summary(df[["political.interest"]])
+barplot(table(df[["political.interest"]]),
+				main = "Frequencies of Political Interest levels",
+				xlab = "Political Interest (1 = not at all, 4 = very)")
 ```
 
 Most respondents fall in the middle categories ("hardly" or "quite" interested). Few people are very interested in politics. Since this data is ordinal it is less useful to analyse the mean level of political interest.
@@ -342,10 +365,98 @@ Most respondents fall in the middle categories ("hardly" or "quite" interested).
 ### Variable interactions
 
 ```{r}
-summary(df[["political.interest"]])
-barplot(table(df[["political.interest"]]),
-				main = "Frequencies of Political Interest levels",
-				xlab = "Political Interest (1 = not at all, 4 = very)")
+# Correlation table of the outcome and the four predictors only.
+# The five separate trust items are left out because they make up the outcome.
+# Education is a factor, so we convert it back to its EISCED number (1-7) here.
+cor_data <- df |>
+	select(trust.in.government.system, age, education,
+				 household.income, political.interest) |>
+	mutate(education = as.numeric(education))
+
+cor_matrix <- cor(cor_data, use = "pairwise.complete.obs")
+
+corrplot(cor_matrix, method = "color",
+				 addCoef.col = "black",
+				 number.digits = 2)
 ```
 
 The predictors are only weakly to moderately correlated with each other with the strongest relationship being household income and education, so multicollinearity should not be a problem in the model.
+
+# Linear regression
+
+```{r}
+# Keep only respondents with no missing values on any variable in our models,
+df <- filter(df, !is.na(trust.in.government.system),
+						 !is.na(age),
+						 !is.na(education),
+						 !is.na(household.income),
+						 !is.na(political.interest))
+```
+
+After removing missing values, `{r} nrow(df)` respondents remain.
+
+```{r}
+# Model 1: age only 
+model1 <- lm(trust.in.government.system ~ age, data = df)
+
+# Model 2: add education
+model2 <- lm(trust.in.government.system ~ age + education, data = df)
+
+# Model 3: add household income
+model3 <- lm(trust.in.government.system ~ age + education + household.income,
+						 data = df)
+
+# Model 4: add political interest
+model4 <- lm(trust.in.government.system ~ age + education + household.income +
+						 	political.interest, data = df)
+
+# Model 5: interaction - does the effect of political interest on trust
+# differ between education levels?
+model5 <- lm(trust.in.government.system ~ age + household.income +
+						 	education * political.interest, data = df)
+```
+
+We built the models in five steps. We start with the fixed background information like age and education, then add household income, which partly results from education, and finally political interest, an variable that may be influenced by the earlier variables. In the last step we test whether the effect of political interest on trust differs between education levels. Because our research question is about prediction, we compare the models on their fit.
+
+#### Model comparison
+
+```{r}
+# Fit statistics of all models (Lab 3, exercise 4)
+AICvalues <- rbind(AIC(model1), AIC(model2), AIC(model3), AIC(model4), AIC(model5))
+BICvalues <- rbind(BIC(model1), BIC(model2), BIC(model3), BIC(model4), BIC(model5))
+MSEvalues <- rbind(mean(model1$residuals^2),
+									 mean(model2$residuals^2),
+									 mean(model3$residuals^2),
+									 mean(model4$residuals^2),
+									 mean(model5$residuals^2))
+
+modelfitvalues <- cbind(AICvalues, BICvalues, MSEvalues)
+rownames(modelfitvalues) <- c("model1", "model2", "model3", "model4", "model5")
+colnames(modelfitvalues) <- c("AIC", "BIC", "MSE")
+modelfitvalues
+
+# Deviance test: does each model fit significantly better than the previous one?
+anova(model1, model2, model3, model4, model5)
+```
+
+Each of the first four steps clearly improves the model. AIC and BIC drop at every step and anova are all significant (p \< .05). Political interest gives by far the largest improvement: AIC drops by about 2,115 points and the residual sum of squares by about 9,186, more than twice the improvement from education or income. This fits our expectation that political interest, as an attitude, is most closely related to trust.
+
+Adding the interaction between education and political interest (model 5) is also significant in the anova (F = 5.48, p \< .05), but the improvement is very small. The residual sum of squares drops by only 139, the MSE barely changes (from 4.224 to 4.220), and AIC drops by only 21 points. BIC even increases by about 31 points, meaning that the extra fit doesn't justify the six extra coefficients. We therefore choose model 4 as our final model: it is simpler and predicts practically as well as model 5.
+
+```{r}
+# Coefficients of the final model with 95% CIs, rounded
+broom::tidy(model4, conf.int = TRUE) |>
+	knitr::kable(digits = 3)
+```
+
+Political interest is the strongest predictor: each step higher on the 1–4 scale goes with 0.55 points more trust, controlling for the other variables.
+
+Household income: each decile higher goes with 0.11 points more trust. Going from the 1st to the 10th decile, that adds up to about 1 point.
+
+Age has practically no effect (−0.001, p = .058) not significant.
+
+Education: compared to the lowest group, people with the same age, income and political interest have equal or lower predicted trust. Upper secondary (−0.47) and advanced vocational (−0.36) differ most. Bachelor's doesn't differ from the lowest group. This differs from our earlier analysis, where trust rose with education. A likely explanation is that the raw link between education and trust runs largely through income and political interest.
+
+$$
+\hat{y}_{TrustInGov} = 3.065 - 0.001 * X_{age} - 0.133 * X_{II} - 0.076 * X_{IIIb} - 0.473 * X_{IIIa} - 0.359 * X_{IV} + 0.000 * X_{V1} - 0.133 * X_{V2} + 0.107 * X_{income} + 0.554 * X_{interest}
+$$
