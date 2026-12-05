@@ -28,7 +28,7 @@ format:
 
 ### **Research questions**
 
-*Linear regression:* Can we predict how much someone trusts govermental systems based on their education, age, political interest and income?
+*Linear regression:* Can we predict how much someone trusts governmental systems based on their education, age, political interest and income?
 
 ### **Data pre-processing**
 
@@ -88,7 +88,7 @@ df <- rename(df,
 
 The data set contains several codes that represent responses that do not represent meaningful values for our analysis. We will re-code them as missing values
 
-For trust.in.politicians, household.income and education the values we re-code are: 55, 66, 77, 88 and 99.
+For trust.in.parliament, trust.in.legal.system, trust.in.police, trust.in.politicians, trust.in.political.parties, household.income and education the values we re-code are: 55, 66, 77, 88 and 99 to NA.
 
 ```{r}
 filter_values <- c(55, 66, 77, 88, 99) 
@@ -134,7 +134,7 @@ df <- df |>
 
 ```
 
-For political.interest the values we re-code are: 7, 8 and 9.
+For political.interest the values we re-code are: 7, 8 and 9 to NA.
 
 ```{r}
 filter_values = c(7, 8 , 9)
@@ -150,7 +150,7 @@ df <- df |>
 
 ```
 
-For age the value we re-code is 999, and education: 0.
+For age the value we re-code is 999, and education: 0 to NA.
 
 ```{r}
 df <- df |> 
@@ -170,10 +170,11 @@ df <- df |>
 
 #### Trust in Government system
 
-We want to make one variable for trust so it is somewhat continous.
+We want to make one variable for trust so it is somewhat continuous. We do this by taking the mean of trust.in.parliament, trust.in.legal.system, trust.in.police, trust.in.politicians and trust.in.political.parties for each participant in the survey.
+We call this new variable trust.in.government.system. 
 
 ```{r}
-
+# Calculate the mean for the trust in government systems for each participant and store it in a new column.
 df$trust.in.government.system <- rowMeans(df[, c("trust.in.parliament", "trust.in.legal.system", "trust.in.police",
 			 "trust.in.politicians", "trust.in.political.parties")], 
 			 na.rm = TRUE)
@@ -205,6 +206,7 @@ contrasts(df$education)
 For easier interpretation we want all the values to be increasing. in our model. So a 0 or 1 should indicate a low value and 10 or 100 a high value. In the variable political.interest this is reversed, so we will match it with our other variables.
 
 ```{r}
+# Inverses the value of poltical interest to fit the structure of the other variables.
 df <- df |>
 	mutate(
 		political.interest = 5 - political.interest
@@ -224,9 +226,10 @@ summary (df)
 
 #### Education
 
-education is measured using the EISCED variable, which classifies respondents into ordered categories. A frequency table was used to examine the distribution.
+Education is measured using the EISCED variable, which classifies respondents into ordered categories. A frequency table was used to examine the distribution.
 
 ```{r}
+# Creates the frequency table to examine the distribution of education level.
 ggplot(df, aes(x = education)) +
 	geom_bar() +
 	labs(x = "Education level (EISCED)",
@@ -237,9 +240,10 @@ ggplot(df, aes(x = education)) +
 
 The results show that category 4 is the most represented and category 1 the least represented.
 
-Next we calculated the mean trust in politicians per education level, as shown in the boxplot and table below.
+Next we calculated the mean trust in government systems per education level, as shown in the boxplot and table below.
 
 ```{r}
+# Creates the boxplot that shows the mean trust in government systems per education level.
 ggplot(df, aes(x = education, y = trust.in.government.system)) +
 	geom_boxplot() +
 	labs(
@@ -251,6 +255,7 @@ ggplot(df, aes(x = education, y = trust.in.government.system)) +
 ```
 
 ```{r}
+# Shows a table view of the number of respondents the mean trust in government systems and the standard deviation per education level.
 df |>
 	group_by(education) |>
 	summarise(
@@ -261,7 +266,7 @@ df |>
 
 ```
 
-We can see that the lowest education level had also the lowest mean trust. The highest education level had the highest mean trust. Standard deviations remained relatively the same. The results suggest a slight increase in mean trust in politicians as education increases.
+We can see that the lowest education level had also the lowest mean trust. The highest education level had the highest mean trust. Standard deviations remained relatively the same. The results suggest a slight increase in mean trust in government systems as education increases.
 
 #### Age
 
@@ -274,6 +279,7 @@ summary(df$age)
 A frequency table is used to examine the distribution.
 
 ```{r}
+# Creates the frequency distribution for age.
 ggplot(df, aes(x=age))+ 
 	geom_histogram(binwidth = 1, colour = "white")+
 	scale_x_continuous(breaks = seq(15, 90, by = 5)) +
@@ -284,24 +290,28 @@ ggplot(df, aes(x=age))+
 
 ```
 
-Next, we investigate the relationship between age and trust in government system. This by plotting the linear trend line and a non lineair trend line to examine the kind of relationship.
+Next, we investigate the relationship between age and trust in government systems. This by plotting the linear trend line and a non linear trend line to examine the kind of relationship.
 
 ```{r}
+# Creates the plot containing the linear and non-linear trend line between age and trust in government systems.
 ggplot(df, aes(x=age, y=trust.in.government.system)) + 
-	geom_jitter(alpha = 0.05, width = 0.3, height = 0.3)+ #widht and height used for dispersion
+	geom_jitter(alpha = 0.05, width = 0.3, height = 0.3)+ # width and height used for dispersion
 	geom_smooth(method="lm", colour="red", se = FALSE)+
 	geom_smooth(method="loess", colour="blue", se = FALSE )+ 
-	labs(x="Leeftijd",
-			 y="Trust in politicians(0-9)")+
+	labs(x="Age in years",
+			 y="Trust in government systems(0-9)")+
 	theme_minimal()
 
 ```
 
 #### Household Income
 
-We ensure we view household income as a categorical variable by making it a factor and then create a graph so we can view the distribution as a bar graph for each of the decile categories.
+We ensure we view household income as a categorical variable by making it a factor and then create a graph so we can view the distribution as a bar graph for each of the decile categories. This will give us a frequency distribution of the household incomes.
 
 ```{r}
+#| warning: FALSE
+
+# Creates the frequency distribution for household income. 
 ggplot(data = df, aes(x = as.factor(household.income)))+
 	geom_bar() +
 	geom_text(stat ="count", aes(label = ..count..), vjust = -0.5) +
@@ -316,45 +326,46 @@ ggplot(data = df, aes(x = as.factor(household.income)))+
 
 We see a relatively even distribution over the different household incomes, with the 7th decile having the most data points 4431 and the 9th having the least with 3234. Between them they have a difference of `{r} 4431 - 3234` data points. Additionally, we can see a very large amount of NA's at 10428 data points.
 
-Now let's examine the the household incomes compared to the trust in politicians.
+Now let's examine the the household incomes compared to the trust in governmental systems.
 
 ```{r}
-#boxplot of Trust in politicians by household income. Used to consider outliers and individual spread over each group.
+# Creates the boxplot of Trust in governmental systems by household income. Used to consider outliers and individual spread over each group.
 ggplot(data = df, mapping = aes(x = as.factor(household.income), y= trust.in.government.system )) +
 	geom_boxplot() +
 	labs(
-		title = "Trust in politicians by household income",
+		title = "Trust in government systems by household income",
 		x = "Household income per decile",
-		y = "trust in government system (0-10)"
+		y = "trust in government systems (0-10)"
 	)
 
-# mean and standard deviation per group
+# Gets us the mean and standard deviation for trust in government systems per decile household income.
 hi_trust_df <- df |> group_by(household.income) |> 
 			summarise(
 				means = mean(trust.in.government.system, na.rm = TRUE),
 				sd_trust = sd(trust.in.government.system, na.rm = TRUE)
 			)
 
-# plotting mean and standard deviation per group for further analysis 
+# Creates a plot of mean and standard deviation for trust in government systems per decile household income.
 ggplot(data = hi_trust_df, aes(x = as.factor(household.income), y=means)) +
 	geom_point() +
-	geom_text(aes(label = round(after_stat(y),2)), nudge_x= -0.25, nudge_y = 0.1, size = 3) +
+	geom_text(aes(label = round(after_stat(y),2)), nudge_x= -0.25, nudge_y = 0.1, size = 3) + # The mean dot with the value.
   geom_errorbar(
-    aes(ymin = means - sd_trust, ymax = means + sd_trust),
+    aes(ymin = means - sd_trust, ymax = means + sd_trust), # Error margins showing the standard deviation
     width = 0.2) +
 	labs(
-		title = "Mean trust in government system by household income",
+		title = "Mean trust in government systems by household income",
 		x = "Household income per decile",
 		y = "Mean Trust (0-10)" )
 
 ```
 
-In the mean trust in politicians by household income graph we see a pretty clear correlation between the 10th decile of income the participants belonged to and their trust in politicians. Going from the lowest value of 2.90 at the 1st decile and climbing each decile with the 10th decile having the highest trust with a mean of 4.13. These means have been rounded to 2 decimals.
+In the mean trust in government systems by household income graph we see a pretty clear correlation between the decile of income the participants belonged to and their trust in government systems. Going from the lowest value of 3.75 at the 1st decile and climbing each decile with the 10th decile having the highest trust with a mean of 5.26. These means have been rounded to 2 decimals.
 
 #### Political interest
 
 ```{r}
 summary(df[["political.interest"]])
+# Creates the frequency distribution for political interest. 
 barplot(table(df[["political.interest"]]),
 				main = "Frequencies of Political Interest levels",
 				xlab = "Political Interest (1 = not at all, 4 = very)")
