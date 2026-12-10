@@ -26,16 +26,21 @@ format:
 
 - Prettier graphs, reread everything for actual logic
 
-### **Research questions**
+## 1. Introduction
+Trust in governmental systems, including institutions such as parliament, the legal system and the police, is essential to their functioning. When citizens trust these institutions, they are more likely to follow laws and accept policy decisions, when they do not, the opposite is true.
+
+To better understand what characterizes European citizens' trust in governmental systems, we attempt to predict this trust using age, education, household income, and political interest, based on data from round 11 of the European Social Survey (ESS). This leads to the following research question:
+
+#### 1.1 Research questions
 
 *Linear regression:* Can we predict how much someone trusts governmental systems based on their education, age, political interest and income?
 
-### **Data pre-processing**
+## 2. Data pre-processing
 
 ```{r}
 #| output: false
 
-# setup R library's and working directories
+# Load R libraries 
 library(tidyverse)
 library(ggplot2)
 library(here)
@@ -49,21 +54,21 @@ outDir <- "output"
 figDir <- "figures"
 ```
 
-#### **Changing names**
+#### 2.1 Loading and selecting data
 
 ```{r}
-# Read csv and store it in the data variable. 
+# Read full ESS Round 11 csv file and store it in full_data 
 full_data <- read.csv(here::here(dataDir, "ESS11e04_2.csv"))
 
 ```
 
-Current size of the data-set: `{r} nrow(full_data)` rows and `{r} ncol(full_data)` columns.
+The full data set contains `{r} nrow(full_data)` rows and `{r} ncol(full_data)` columns. We keep only the variables relevant to our research and assign them more descriptive names, based on the ESS codebook.
 
 ```{r}
-# Select the columns we will need and store it in a new table based on the codebook.
+# Select the columns need and store it in a new table based on the codebook.
 df <- select(full_data, agea, eisced, hinctnta, polintr, trstprl, trstlgl, trstplc, trstplt, trstprt)
 
-# Rename columns so the names are more readable based on the codebook
+# Rename columns to be more descriptive based on the codebook
 df <- rename(df, 
 			 age                  = agea,
 		   education            = eisced, 
@@ -77,7 +82,8 @@ df <- rename(df,
 			 )
 ```
 
-#### **NA Encoding**
+#### 2.2 Missing value encoding
+The data set contains several codes that represent responses that do not represent meaningful values for our analysis. We will recode them as missing values (NA).
 
 | Missing Value Encoding | Meaning of Encoding       |
 |------------------------|---------------------------|
@@ -88,9 +94,7 @@ df <- rename(df,
 | 8, 88                  | Don't know                |
 | 9, 99, 999             | Missing Value             |
 
-The data set contains several codes that represent responses that do not represent meaningful values for our analysis. We will re-code them as missing values
-
-For trust.in.parliament, trust.in.legal.system, trust.in.police, trust.in.politicians, trust.in.political.parties, household.income and education the values we re-code are: 55, 66, 77, 88 and 99 to NA.
+For the five trust measures, education, and household income, we recode the values 55, 66, 77, 88, and 99 to NA.
 
 ```{r}
 filter_values <- c(55, 66, 77, 88, 99) 
@@ -136,7 +140,7 @@ df <- df |>
 
 ```
 
-For political.interest the values we re-code are: 7, 8 and 9 to NA.
+For political interest we recode the values 7, 8, and 9 to NA.
 
 ```{r}
 filter_values = c(7, 8 , 9)
@@ -152,7 +156,7 @@ df <- df |>
 
 ```
 
-For age the value we re-code is 999, and education: 0 to NA.
+For age we recode 999 to NA, and for education we recode 0 to NA.
 
 ```{r}
 df <- df |> 
@@ -170,23 +174,24 @@ df <- df |>
 	)
 ```
 
-#### Trust in Government system
+#### 2.3 Trust in Government system
 
-We want to make one variable for trust so it is somewhat continuous. We do this by taking the mean of trust.in.parliament, trust.in.legal.system, trust.in.police, trust.in.politicians and trust.in.political.parties for each participant in the survey. We call this new variable trust.in.government.system.
+To create a continuous measure of trust in governmental systems, we combine the responses to five ESS trust items: trust in parliament, trust in the legal system, the police, politicians, and political parties. Each of these are measured on a 0-10 scale. For every respondent we take the mean of their responses to these questions and store it in a new variable: trust.in.government.system, which ranges from 0 (no trust) to 10 (complete trust). If a respondent did not answer all five questions, we base their score on the questions they did answer.
 
 ```{r}
-# Calculate the mean for the trust in government systems for each participant and store it in a new column.
+# Calculate each respondents trust in government systems by taking the mean of the five trust questions
 df$trust.in.government.system <- rowMeans(df[, c("trust.in.parliament", "trust.in.legal.system", "trust.in.police",
 			 "trust.in.politicians", "trust.in.political.parties")], 
 			 na.rm = TRUE)
 
 ```
 
-### Changing Data Types
+#### 2.4 Changing Data Types
+
+Education is measured using EISCED, which has seven ordered levels. Because this measure is ordinal, we treat education as a categorical variable. The lowest level is the reference group in the regression model.
 
 ```{r}
-# Education is ordinal (EISCED 1-7), so we treat it as categorical.
-# Level 1 (lowest) becomes the reference group.
+# Make education a factor with level 1 (lowest) the reference group
 df <- mutate(df,
 		  education = factor(
 			education,
@@ -202,32 +207,32 @@ df <- mutate(df,
 contrasts(df$education)
 ```
 
-#### **Reverse Encoding**
+#### 2.5 Reverse Encoding
 
-For easier interpretation we want all the values to be increasing. in our model. So a 0 or 1 should indicate a low value and 10 or 100 a high value. In the variable political.interest this is reversed, so we will match it with our other variables.
+For easier interpretation we reverse the coding of political interest so that, like all our other variables, higher values mean "more". Political interest now ranges from 1 (not at all interested) to 4 (very interested).
 
 ```{r}
-# Inverses the value of poltical interest to fit the structure of the other variables.
+# Reverse political interest so that higher values mean more interest
 df <- df |>
 	mutate(
 		political.interest = 5 - political.interest
 	)
 ```
 
-Current size of the data-set after selection: `{r} nrow(df)` rows and `{r} ncol(df)` columns.
+After selection, the data set contains `{r} nrow(df)` rows and `{r} ncol(df)` columns.
 
-## Explorative Data Analysis
+## 3. Exploratory Data Analysis
 
-This analyses started with a summary of the data.
+We start with a summary of the data.
 
 ```{r}
 head(df)
 summary (df)
 ```
 
-#### Education
+#### 3.1 Education
 
-Education is measured using the EISCED variable, which classifies respondents into ordered categories. A frequency table was used to examine the distribution.
+Education is measured using the EISCED variable, which classifies respondents into ordered categories. A frequency table is used to examine the distribution.
 
 ```{r}
 # Creates the frequency table to examine the distribution of education level.
@@ -239,7 +244,7 @@ ggplot(df, aes(x = education)) +
 	theme_minimal()
 ```
 
-The results show that category 4 is the most represented and category 1 the least represented.
+The results show that category 4 (IIIa, upper tier upper secondary) is the most represented and category 1 (I, less than lower secondary) is the least represented.
 
 Next we calculated the mean trust in government systems per education level, as shown in the boxplot and table below.
 
@@ -267,9 +272,9 @@ df |>
 
 ```
 
-We can see that the lowest education level had also the lowest mean trust. The highest education level had the highest mean trust. Standard deviations remained relatively the same. The results suggest a slight increase in mean trust in government systems as education increases.
+The lowest education level has the lowest mean trust and the highest education level has the highest mean trust, while the standard deviations stay roughly the same. This suggests that trust in government systems may rise with education.
 
-#### Age
+#### 3.2 Age
 
 The survey registered the age of participants. First a basic summary is given of the variable.
 
@@ -277,7 +282,7 @@ The survey registered the age of participants. First a basic summary is given of
 summary(df$age)
 ```
 
-A frequency table is used to examine the distribution.
+The frequency table below shows the age distribution of the respondents.
 
 ```{r}
 # Creates the frequency distribution for age.
@@ -291,7 +296,7 @@ ggplot(df, aes(x=age))+
 
 ```
 
-Next, we investigate the relationship between age and trust in government systems. This by plotting the linear trend line and a non linear trend line to examine the kind of relationship.
+To investigate whether the relation between age and trust in government systems is linear, we plot both a linear trend line (red) and non-linear trend line (blue). 
 
 ```{r}
 # Creates the plot containing the linear and non-linear trend line between age and trust in government systems.
@@ -305,9 +310,9 @@ ggplot(df, aes(x=age, y=trust.in.government.system)) +
 
 ```
 
-#### Household Income
+#### 3.3 Household Income
 
-We ensure we view household income as a categorical variable by making it a factor and then create a graph so we can view the distribution as a bar graph for each of the decile categories. This will give us a frequency distribution of the household incomes.
+Household income is measured in deciles (1-10), meaning respondents scores are relative to their country of residence. For plots, we treat this variable as a factor to accommodate its categorical structure. 
 
 ```{r}
 #| warning: FALSE
@@ -325,12 +330,12 @@ ggplot(data = df, aes(x = as.factor(household.income)))+
 
 ```
 
-We see a relatively even distribution over the different household incomes, with the 7th decile having the most data points 4431 and the 9th having the least with 3234. Between them they have a difference of `{r} 4431 - 3234` data points. Additionally, we can see a very large amount of NA's at 10428 data points.
+We see a relatively even distribution over the different household incomes, with the 7th decile having the most respondents (4431) and the 9th having the fewest (3234). Between them they have a difference of `{r} 4431 - 3234`. Additionally, we can see a large number of missing values (10428).
 
-Now let's examine the the household incomes compared to the trust in governmental systems.
+Next compare trust in governemt systems across different income deciles.
 
 ```{r}
-# Creates the boxplot of Trust in governmental systems by household income. Used to consider outliers and individual spread over each group.
+# Creates the boxplot of trust in governmental systems by household income.
 ggplot(data = df, mapping = aes(x = as.factor(household.income), y= trust.in.government.system )) +
 	geom_boxplot() +
 	labs(
@@ -339,14 +344,14 @@ ggplot(data = df, mapping = aes(x = as.factor(household.income), y= trust.in.gov
 		y = "trust in government systems (0-10)"
 	)
 
-# Gets us the mean and standard deviation for trust in government systems per decile household income.
+# Calculate the mean and standard deviation for trust in government systems per decile household income.
 hi_trust_df <- df |> group_by(household.income) |> 
 			summarise(
 				means = mean(trust.in.government.system, na.rm = TRUE),
 				sd_trust = sd(trust.in.government.system, na.rm = TRUE)
 			)
 
-# Creates a plot of mean and standard deviation for trust in government systems per decile household income.
+# Create a plot of mean and standard deviation for trust in government systems per decile household income.
 ggplot(data = hi_trust_df, aes(x = as.factor(household.income), y=means)) +
 	geom_point() +
 	geom_text(aes(label = round(after_stat(y),2)), nudge_x= -0.25, nudge_y = 0.1, size = 3) + # The mean dot with the value.
@@ -360,30 +365,57 @@ ggplot(data = hi_trust_df, aes(x = as.factor(household.income), y=means)) +
 
 ```
 
-In the mean trust in government systems by household income graph we see a pretty clear correlation between the decile of income the participants belonged to and their trust in government systems. Going from the lowest value of 3.75 at the 1st decile and climbing each decile with the 10th decile having the highest trust with a mean of 5.26. These means have been rounded to 2 decimals.
+The plot shows a clear positive relationship between income and trust. Mean trust consistently rises with each decile, from 3.75 in the 1st decile to 5.26 in the 10th (rounded to two decimals).
 
-#### Political interest
+#### 3.4 Political interest
 
 ```{r}
-summary(df[["political.interest"]])
-# Creates the frequency distribution for political interest. 
-barplot(table(df[["political.interest"]]),
-				main = "Frequencies of Political Interest levels",
-				xlab = "Political Interest (1 = not at all, 4 = very)")
+summary(df$political.interest)
 ```
 
+The bar chart below shows how respondents are distributed over the four levels of political interest.
+
+```{r}
+# Creates the frequency distribution of political interest
+ggplot(df, aes(x = as.factor(political.interest))) +
+	geom_bar() +
+	labs(x = "Political interest (1 = not at all interested, 4 = very interested)",
+			 y = "Frequency",
+			 title = "Distribution of political interest") +
+	theme_minimal()
+```
 Most respondents fall in the middle categories ("hardly" or "quite" interested). Few people are very interested in politics. Since this data is ordinal it is less useful to analyse the mean level of political interest.
 
-### Variable interactions
+Like with household income, we look at trust in government systems per level of political interest using a boxplot.
+
+```{r}
+# Create boxplot of trust in government systems per level of political interest
+ggplot(df, aes(x = as.factor(political.interest), y = trust.in.government.system)) +
+	geom_boxplot() +
+	labs(
+		title = "Trust in Government Systems by Political Interest",
+		x = "Political interest (1 = not at all interested, 4 = very interested)",
+		y = "Trust in government system (0–10)"
+	) +
+	theme_minimal()
+```
+As with household income, trust in government systems consistently increases with each level of political interest.
+
+#### 3.5 Correlations between variables
 
 ```{r}
 # Correlation table of the outcome and the four predictors only.
-# The five separate trust items are left out because they make up the outcome.
 # Education is a factor, so we convert it back to its EISCED number (1-7) here.
 cor_data <- df |>
 	select(trust.in.government.system, age, education,
 				 household.income, political.interest) |>
-	mutate(education = as.numeric(education))
+	mutate(education = as.numeric(education)) |>
+	# Temporarily change variable names for legible plot
+	rename("Trust in gov. sys." = trust.in.government.system,
+				 "Age" = age,
+         "Education" = education,
+         "Income" = household.income,
+         "Political interest" = political.interest)
 
 cor_matrix <- cor(cor_data, use = "pairwise.complete.obs")
 
@@ -392,9 +424,9 @@ corrplot(cor_matrix, method = "color",
 				 number.digits = 2)
 ```
 
-The predictors are only weakly to moderately correlated with each other with the strongest relationship being household income and education, so multicollinearity should not be a problem in the model.
+The predictors are only weakly to moderately correlated with each other with the strongest relationship being household income and education, so multicollinearity should not be a problem in the model, we later check this formally with VIF scores in the diagnostics section.
 
-# Linear regression
+## 4. Linear regression
 
 ```{r}
 # Keep only respondents with no missing values on any variable in our models,
@@ -406,6 +438,8 @@ df <- filter(df, !is.na(trust.in.government.system),
 ```
 
 After removing missing values, `{r} nrow(df)` respondents remain.
+
+We built the models in five steps. We start with the fixed background information like age and education, then add household income, which partly results from education, and finally political interest, a variable that may be influenced by the earlier variables. In the last step we test whether the effect of political interest on trust differs between education levels. Because our research question is about prediction, we compare the models on how well they fit the data.
 
 ```{r}
 # Model 1: age only 
@@ -428,9 +462,7 @@ model5 <- lm(trust.in.government.system ~ age + household.income +
 						 	education * political.interest, data = df)
 ```
 
-We built the models in five steps. We start with the fixed background information like age and education, then add household income, which partly results from education, and finally political interest, an variable that may be influenced by the earlier variables. In the last step we test whether the effect of political interest on trust differs between education levels. Because our research question is about prediction, we compare the models on their fit.
-
-#### Model comparison
+#### 4.1 Model comparison
 
 ```{r}
 # Fit statistics of all models
@@ -451,9 +483,11 @@ modelfitvalues
 anova(model1, model2, model3, model4, model5)
 ```
 
-Each of the first four steps clearly improves the model. AIC and BIC drop at every step and anova are all significant (p \< .05). Political interest gives by far the largest improvement: AIC drops by about 2,115 points and the residual sum of squares by about 9,186, more than twice the improvement from education or income. This fits our expectation that political interest, as an attitude, is most closely related to trust.
+Each of the first four steps clearly improves the model. AIC and BIC drop at every step and all ANOVA are significant (p \< .05). Political interest gives by far the largest improvement: AIC drops by about 2,115 points and the residual sum of squares by about 9,186, more than twice the improvement from education or income. This fits our expectation that political interest, as an attitude, is most closely related to trust.
 
-Adding the interaction between education and political interest (model 5) is also significant in the anova (F = 5.48, p \< .05), but the improvement is very small. The residual sum of squares drops by only 139, the MSE barely changes (from 4.224 to 4.220), and AIC drops by only 21 points. BIC even increases by about 31 points, meaning that the extra fit doesn't justify the six extra coefficients. We therefore choose model 4 as our final model: it is simpler and predicts practically as well as model 5.
+Adding the interaction between education and political interest (model 5) is also significant in the ANOVA (F = 5.48, p \< .05), but the improvement is very small. The residual sum of squares drops by only 139, the MSE barely changes (from 4.224 to 4.220), and AIC drops by only 21 points. BIC even increases by about 31 points, meaning that the extra fit doesn't justify the six extra coefficients. We therefore choose model 4 as our final model: it is simpler and predicts practically as well as model 5.
+
+#### 4.2 Final model
 
 ```{r}
 # Coefficients of the final model with 95% CIs, rounded
@@ -473,19 +507,27 @@ $$
 \hat{y}_{TrustInGov} = 3.065 - 0.001 * X_{age} - 0.133 * X_{II} - 0.076 * X_{IIIb} - 0.473 * X_{IIIa} - 0.359 * X_{IV} + 0.000 * X_{V1} - 0.133 * X_{V2} + 0.107 * X_{income} + 0.554 * X_{interest}
 $$
 
-# Assumptions & Diagnostics
+## 5 Assumptions & Diagnostics
 
-## Linearity
+#### 5.1 Linearity
 
 ```{r}
 crPlots(model4)
 ```
 
-Taking in accordance, the scale of the predictors and the amount of observations we have. Looking at the graphs we can conclude that there is not a non-linear relation to be seen.
+Taking in accordance, the scale of the predictors and the amount of observations we have. Looking at the graphs we can conclude that there are no clear non-linear relationships.
 
-## Predictor Matrix Full Rank
+#### 5.2 Predictor Matrix Full Rank
 
-- there needs to be more observations than predictors (n \> P).
+For the predictor matrix to be full rank the following conditions must hold:
+
+1. There are more observations than predictors (n \> P).
+2. No predictor is a linear combination of other predictors.
+3. No predictors are highly correlated (multicollinearity)
+
+We check each condition below.
+
+**More observations than predictors**
 
 ```{r}
 # number of observations - n
@@ -498,17 +540,44 @@ P
 n > P
 ```
 
-- no predictor can be a linear combination of other predictors;
+**No predictor is a linear combination of other predictors**
 
-<!-- -->
+TODO
 
-- predictors cannot have a very high correlation (multicollinearity).
+**No high correlation between predictors (multicollinearity)**
 
 ```{r}
 model4 |> 
   VIF()
 ```
 
-All the VIF scores are under 10, close to 1, thus we can conclude that there is no problem with multicollinearity.
+All the VIF scores are under 10, close to 1, thus we can conclude that there is no problem with multicollinearity. Together with the check above, this shows that the predictor matrix is full rank.
 
-Combining all the information above, we can state that the Predictor matrix is indeed full rank
+#### 5.3 Exogenous predictors
+
+TODO
+
+#### 5.4 Constant error variance
+
+TODO
+
+#### 5.5 Uncorrelated errors
+
+TODO
+
+#### 5.6 Normally distributed errors
+
+TODO
+
+#### 5.7 Influential observations
+
+TODO
+
+## 6 Interpretation
+
+TODO
+
+## 7 Conclusion
+
+TODO
+
