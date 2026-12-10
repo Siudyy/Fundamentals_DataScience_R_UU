@@ -301,7 +301,7 @@ To investigate whether the relation between age and trust in government systems 
 ```{r}
 # Creates the plot containing the linear and non-linear trend line between age and trust in government systems.
 ggplot(df, aes(x=age, y=trust.in.government.system)) + 
-	geom_jitter(alpha = 0.05, width = 0.3, height = 0.3)+ # width and height used for dispersion
+	geom_jitter(alpha = 0.05) #alpha makes the points somewhat see through, making density more clear.
 	geom_smooth(method="lm", colour="red", se = FALSE)+
 	geom_smooth(method="loess", colour="blue", se = FALSE )+ 
 	labs(x="Age in years",
@@ -309,6 +309,8 @@ ggplot(df, aes(x=age, y=trust.in.government.system)) +
 	theme_minimal()
 
 ```
+
+The linear trend line(red) is almost flat, indicating that age is hardly related to trust in government systems.The non-linear line indicates a slight U-shape, meaning that trust is a somewhat higher in younger and older people.
 
 #### 3.3 Household Income
 
@@ -558,16 +560,23 @@ All the VIF scores are under 10, close to 1, thus we can conclude that there is 
 TODO
 
 #### 5.4 Constant error variance
+Using plot(model4,1) to create the Residuals vs Fitted plot for model4 to check if the assumption of homoscedasticity is met. 
 
-TODO
+```{r}
+plot(model4,1)
+```
+In the residuals vs fitted plot, the residuals form a band that slope slightly downward. This pattern van be explained by the bound outcome scale (0-10). The red line, which shows the average residual, stays close to zero, indicating that the residuals are centred around zero and the relationship is approximately linear. Overall, the assumption of homoscedasticity appears reasonably met, although the bounded nature of the outcome variable causes some structure in the plot.
 
 #### 5.5 Uncorrelated errors
 
 TODO
 
 #### 5.6 Normally distributed errors
-
-TODO
+Using plot(model4,2) to create teh Q-Q Residuals plot for model 4 to check if the assumption of normally distrubuted errors is met. 
+```{r}
+plot(model4,2)
+```
+The points in the Q-Q plot follow the diagonal reference line closely in the middle. In the tails the values deviate a little from the intended line. One could debate that the assumption of normally distributed errors is violated a little. However, because of the large sample size the central limit theorem implies normal sampling distributions for the coefficients, regardless of the error distribution. So, the assumption of normal distribution of the errors holds. 
 
 #### 5.7 Influential observations
 
