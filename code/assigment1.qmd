@@ -4,6 +4,8 @@ author: "Kacper Siudowski, Bjorn Klaassen, Raven Verhallen, Nicolas Mathews"
 format: 
   html:
    embed-resources: true
+execute:
+  warning: false
 ---
 
 # To Do List:
@@ -42,6 +44,8 @@ library(here)
 library(corrplot)
 library(car)
 library(regclass)
+library(ICC)
+library(knitr)
 
 # Define variables pointing to the relevant directories
 dataDir <- "data"
@@ -310,7 +314,6 @@ ggplot(df, aes(x=age, y=trust.in.government.system)) +
 We ensure we view household income as a categorical variable by making it a factor and then create a graph so we can view the distribution as a bar graph for each of the decile categories. This will give us a frequency distribution of the household incomes.
 
 ```{r}
-#| warning: FALSE
 
 # Creates the frequency distribution for household income. 
 ggplot(data = df, aes(x = as.factor(household.income)))+
@@ -512,3 +515,28 @@ model4 |>
 All the VIF scores are under 10, close to 1, thus we can conclude that there is no problem with multicollinearity.
 
 Combining all the information above, we can state that the Predictor matrix is indeed full rank
+
+## Exogenous predictors
+
+```{r}
+durbinWatsonTest(model = model4)
+```
+
+## Serial and clustering dependence (uncorrelated errors)
+
+Serial dependence is not really relevant as the data we are using is not from a longitudinal study over the same points of data. Each subject has only conducted each survey once, and thus, this uncorrelation error is not applicable to our model.
+
+Clustering dependence is something we should analyse, Early in our processing we omit the Countries from the analysis. However, there very well could be a underlying correlation between what country someone belongs to and their trust in political systems. To analyse if there is a problematic amount of clustering caused by this we will check each of the predictor variables in our model to see if the intraclass correlation coefficients are high. We will take that anything above 1% could potentially be problematic. This is a conservative estimate.
+It might at first not seem very relevant to do this for age, but It could be that the survey selected for a particular age group in a country that has differing opinions compared to the rest of the populace. Same reasoning follows for the other predictor variables.
+```{r}
+# Creates a table of the predictor variables and the associated ICC values. 
+ICC_table <- c()
+for (column_name in c("age","education","household.income","political.interest")){
+	ICC_table <- rbind(ICC_table, c(column_name, ICCbare(x = as.factor(df[[column_name]]) , y= resid(model4)))) #ICCbare from the ICC library
+}
+kable(ICC_table, caption = "ICC value by predictor")
+```
+
+All the predictors score below 0.01, we can conclude that adjusting for clustering dependence is not necessary. Our model satisfies this diagnostic.
+
+
