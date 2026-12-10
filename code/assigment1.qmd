@@ -40,6 +40,8 @@ library(tidyverse)
 library(ggplot2)
 library(here)
 library(corrplot)
+library(car)
+library(regclass)
 
 # Define variables pointing to the relevant directories
 dataDir <- "data"
@@ -170,8 +172,7 @@ df <- df |>
 
 #### Trust in Government system
 
-We want to make one variable for trust so it is somewhat continuous. We do this by taking the mean of trust.in.parliament, trust.in.legal.system, trust.in.police, trust.in.politicians and trust.in.political.parties for each participant in the survey.
-We call this new variable trust.in.government.system. 
+We want to make one variable for trust so it is somewhat continuous. We do this by taking the mean of trust.in.parliament, trust.in.legal.system, trust.in.police, trust.in.politicians and trust.in.political.parties for each participant in the survey. We call this new variable trust.in.government.system.
 
 ```{r}
 # Calculate the mean for the trust in government systems for each participant and store it in a new column.
@@ -432,7 +433,7 @@ We built the models in five steps. We start with the fixed background informatio
 #### Model comparison
 
 ```{r}
-# Fit statistics of all models (Lab 3, exercise 4)
+# Fit statistics of all models
 AICvalues <- rbind(AIC(model1), AIC(model2), AIC(model3), AIC(model4), AIC(model5))
 BICvalues <- rbind(BIC(model1), BIC(model2), BIC(model3), BIC(model4), BIC(model5))
 MSEvalues <- rbind(mean(model1$residuals^2),
@@ -446,7 +447,7 @@ rownames(modelfitvalues) <- c("model1", "model2", "model3", "model4", "model5")
 colnames(modelfitvalues) <- c("AIC", "BIC", "MSE")
 modelfitvalues
 
-# Deviance test: does each model fit significantly better than the previous one?
+# Anova test: does each model fit significantly better than the previous one?
 anova(model1, model2, model3, model4, model5)
 ```
 
@@ -471,3 +472,43 @@ Education: compared to the lowest group, people with the same age, income and po
 $$
 \hat{y}_{TrustInGov} = 3.065 - 0.001 * X_{age} - 0.133 * X_{II} - 0.076 * X_{IIIb} - 0.473 * X_{IIIa} - 0.359 * X_{IV} + 0.000 * X_{V1} - 0.133 * X_{V2} + 0.107 * X_{income} + 0.554 * X_{interest}
 $$
+
+# Assumptions & Diagnostics
+
+## Linearity
+
+```{r}
+crPlots(model4)
+```
+
+Taking in accordance, the scale of the predictors and the amount of observations we have. Looking at the graphs we can conclude that there is not a non-linear relation to be seen.
+
+## Predictor Matrix Full Rank
+
+- there needs to be more observations than predictors (n \> P).
+
+```{r}
+# number of observations - n
+n = nobs(model4)
+# number of predictors - P
+P = length(coef(model4)) - 1
+# (n > P)?
+n
+P
+n > P
+```
+
+- no predictor can be a linear combination of other predictors;
+
+<!-- -->
+
+- predictors cannot have a very high correlation (multicollinearity).
+
+```{r}
+model4 |> 
+  VIF()
+```
+
+All the VIF scores are under 10, close to 1, thus we can conclude that there is no problem with multicollinearity.
+
+Combining all the information above, we can state that the Predictor matrix is indeed full rank
