@@ -518,13 +518,13 @@ Combining all the information above, we can state that the Predictor matrix is i
 
 ## Exogenous predictors
 
-```{r}
-durbinWatsonTest(model = model4)
-```
+This assumption states that the expected mean values of the errors must be 0 and that the errors must be independent of the predictors.
+This assumption is most often violated when we omit a variable that is now captured in the error term. We have proactively considered and reshaped our data-set throughout this assignment to ensure all relevant predictors are contained within our regression model. That being said oversight is possible. There isn't a way to formally prove this.
+
 
 ## Serial and clustering dependence (uncorrelated errors)
 
-Serial dependence is not really relevant as the data we are using is not from a longitudinal study over the same points of data. Each subject has only conducted each survey once, and thus, this uncorrelation error is not applicable to our model.
+Serial dependence is not really relevant as the data we are using is not from a longitudinal study over the same points of data. Each subject has only conducted each survey once, and thus, this uncorrelation error is not applicable to our model. i.e. We haven't found any nothworthy temporal variation in our dataset.
 
 Clustering dependence is something we should analyse, Early in our processing we omit the Countries from the analysis. However, there very well could be a underlying correlation between what country someone belongs to and their trust in political systems. To analyse if there is a problematic amount of clustering caused by this we will check each of the predictor variables in our model to see if the intraclass correlation coefficients are high. We will take that anything above 1% could potentially be problematic. This is a conservative estimate.
 It might at first not seem very relevant to do this for age, but It could be that the survey selected for a particular age group in a country that has differing opinions compared to the rest of the populace. Same reasoning follows for the other predictor variables.
