@@ -231,6 +231,8 @@ The results show that category 4 (IIIa, upper tier upper secondary) is the most 
 Next we calculated the mean trust in government systems per education level, as shown in the boxplot and table below.
 
 ```{r}
+#| warning: false
+
 # Creates the boxplot that shows the distribution of trust in government systems per education level.
 ggplot(df, aes(x = education, y = trust.in.government.system)) +
 	geom_boxplot() +
@@ -267,6 +269,8 @@ summary(df$age)
 The histogram below shows the age distribution of the respondents.
 
 ```{r}
+#| warning: false
+
 # Creates the frequency distribution for age.
 ggplot(df, aes(x=age))+ 
 	geom_histogram(binwidth = 1, colour = "white")+
@@ -280,7 +284,10 @@ ggplot(df, aes(x=age))+
 
 To investigate whether the relation between age and trust in government systems is linear, we plot both a linear trend line (red) and non-linear trend line (blue). 
 
+
 ```{r}
+#| warning: false
+
 # Creates the plot containing the linear and non-linear trend line between age and trust in government systems.
 ggplot(df, aes(x=age, y=trust.in.government.system)) + 
 	geom_jitter(alpha = 0.05, width = 0.3, height = 0.3)+ # width and height used for dispersion
@@ -297,7 +304,7 @@ ggplot(df, aes(x=age, y=trust.in.government.system)) +
 Household income is measured in deciles (1-10), meaning respondents scores are relative to their country of residence. For plots, we treat this variable as a factor to accommodate its categorical structure. 
 
 ```{r}
-#| warning: FALSE
+#| warning: false
 
 # Creates the frequency distribution for household income. 
 ggplot(data = df, aes(x = as.factor(household.income)))+
@@ -314,9 +321,11 @@ ggplot(data = df, aes(x = as.factor(household.income)))+
 
 We see a relatively even distribution over the different household incomes, with the 7th decile having the most respondents (4431) and the 9th having the fewest (3234). Between them they have a difference of `{r} 4431 - 3234`. Additionally, we can see a large number of missing values (10428).
 
-Next compare trust in government systems across different income deciles.
+Next we compare trust in government systems across different income deciles.
 
 ```{r}
+#| warning: false
+
 # Creates the boxplot of trust in governmental systems by household income.
 ggplot(data = df, mapping = aes(x = as.factor(household.income), y= trust.in.government.system )) +
 	geom_boxplot() +
@@ -371,6 +380,7 @@ Most respondents fall in the middle categories ("hardly" or "quite" interested).
 As with household income, we look at trust in government systems per level of political interest using a boxplot.
 
 ```{r}
+#| warning: false
 # Create boxplot of trust in government systems per level of political interest
 ggplot(df, aes(x = as.factor(political.interest), y = trust.in.government.system)) +
 	geom_boxplot() +
@@ -657,7 +667,7 @@ Age has nearly effect on predicted trust. A 50-year age difference only changes 
 
 **Education** 
 
-Education influences trust in government systems differently in the model than it appeared exploratory analysis. In the exploratory analysis, trust rises with education, but once income and political interest are included, all education groups have equal or lower predicted trust than the lowest group. This suggests that the positive relationship between education and trust largely comes from educations links to income and political interest.
+Education influences trust in government systems differently in the model than it appeared during our exploratory analysis. In the exploratory analysis, trust rises with education, but once income and political interest are included, all education groups have equal or lower predicted trust than the lowest group. This suggests that the positive relationship between education and trust largely comes from educations links to income and political interest.
 
 The diagnostics in section 5 support these interpretations. The relationships are approximately linear, there is no multicollinearity, and no single observation has a large influence on the coefficients. The bounded outcome scale causes some structure in the residuals and small deviations from normality.
 
