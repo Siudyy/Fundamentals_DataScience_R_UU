@@ -1,16 +1,22 @@
 ---
 title: "Assignment 2"
-author: "Kacper Siudowski, Bjorn Klaassen, Raven Verhallen, Nicolas Mathews"
-format: 
-  html:
-   embed-resources: true
+author: 
+  - Kacper Siudowski
+  - Bjorn Klaassen
+  - Raven Verhallen
+  - Nicolas Mathews
+format:
+  revealjs:
+    embed-resources: true
+    theme: default
+    slide-number: true
 ---
 
-### **Research question**
+## **Research question**
 
 *Logistic regression:* Can we predict if someone voted based on their education, age, political interest and income?
 
-### **Data pre-processing**
+## **Data pre-processing**
 
 ```{r}
 #| output: false
@@ -26,7 +32,7 @@ outDir <- "output"
 figDir <- "figures"
 ```
 
-#### **Changing names**
+## **Changing names**
 
 ```{r}
 # Read csv and store it in the data variable. 
@@ -50,7 +56,7 @@ df <- rename(df,
 			 )
 ```
 
-#### **NA Encoding**
+## **NA Encoding**
 
 | Missing Value Encoding | Meaning of Encoding       |
 |------------------------|---------------------------|
@@ -129,7 +135,7 @@ df <- df |>
 	)
 ```
 
-#### **Reverse Encoding**
+## **Reverse Encoding**
 
 For easier interpretation we want all the values to be increasing. in our model. So a 0 or 1 should indicate a low value and 10 or 100 a high value. In the variable political.interest this is reversed, so we will match it with our other variables.
 
@@ -148,4 +154,4 @@ Current size of the data-set after selection: `{r} nrow(df)` rows and `{r} ncol(
 
 ```
 
-### 
+
