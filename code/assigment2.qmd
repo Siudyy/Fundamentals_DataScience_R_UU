@@ -10,6 +10,7 @@ format:
     embed-resources: true
     theme: Serif
     slide-number: true
+    echo: true
 ---
 
 ## **Research question**
@@ -36,6 +37,7 @@ figDir <- "figures"
 ## **Changing names**
 
 ```{r}
+
 # Read csv and store it in the data variable. 
 full_data <- read.csv(here::here(dataDir, "ESS11e04_2.csv"))
 
@@ -76,6 +78,7 @@ df <- rename(df,
 
 The data set contains several codes that represent responses that do not represent meaningful values for our analysis. We will re-code them as missing values
 
+## **re-coding**
 For the five trust measures, education, and household income, we re-code the values 55, 66, 77, 88, and 99 to NA.
 
 ```{r}
@@ -143,6 +146,7 @@ df$trust.in.government.system <- rowMeans(df[, c("trust.in.parliament", "trust.i
 
 ```
 Current size of the data-set after selection: `{r} nrow(df)` rows and `{r} ncol(df)` columns.
+
 ## **Changing Data Types**
 
 Education is measured using EISCED, which has seven ordered levels. Because this measure is ordinal, we treat education as a categorical variable. The lowest level is the reference group in the regression model.
