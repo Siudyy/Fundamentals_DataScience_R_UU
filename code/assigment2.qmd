@@ -14,7 +14,7 @@ format:
 
 ## **Research question**
 
-*Logistic regression:* Can we predict if someone voted based on their education, age, political interest and income?
+*Logistic regression:* Can we predict if someone voted based on their education, age, political interest, income and trust in government systems?
 
 ## **Data pre-processing**
 
@@ -23,6 +23,7 @@ format:
 
 # setup R library's and working directories
 library(tidyverse)
+library(dplyr)
 library(ggplot2)
 library(here)
 
@@ -44,7 +45,7 @@ Current size of the data-set: `{r} nrow(full_data)` rows and `{r} ncol(full_data
 
 ```{r}
 # Select the columns we will need and store it in a new table based on the codebook.
-df <- select(full_data, agea, eisced, hinctnta, polintr, vote)
+df <- select(full_data, agea, eisced, hinctnta, polintr, trstprl, trstlgl, trstplc, trstplt, trstprt, vote)
 
 # Rename columns so the names are more readable based on the codebook
 df <- rename(df, 
@@ -52,7 +53,12 @@ df <- rename(df,
 			 education            = eisced, 
 			 household.income     = hinctnta, 
 			 political.interest   = polintr,
-			 vote                 = vote
+			 vote                 = vote,
+			 trust.in.parliament= trstprl, 
+			 trust.in.legal.system = trstlgl,
+			 trust.in.police = trstplc, 
+			 trust.in.politicians = trstplt,
+			 trust.in.political.parties = trstprt
 			 )
 ```
 
@@ -70,69 +76,48 @@ df <- rename(df,
 
 The data set contains several codes that represent responses that do not represent meaningful values for our analysis. We will re-code them as missing values
 
-For trust.in.politicians, household.income and education the values we re-code are: 55, 66, 77, 88 and 99.
+For the five trust measures, education, and household income, we re-code the values 55, 66, 77, 88, and 99 to NA.
 
 ```{r}
-filter_values <- c(55, 66, 77, 88, 99) 
-
-df <- df |>
-	mutate(
-		household.income = replace(
-			household.income,
-			household.income %in% filter_values,
-			NA
-		),
-		education = replace(
-			education,
-			education %in% filter_values,
-			NA
+# The replace_with_NA function, takes a data-frame, a column from that data-frame and a vector of values. It replaces the values specified in the given column with NA.
+replace_with_NA <- function(df, column, filter_values){
+	df |>
+		mutate(
+				  "{{ column }}" := replace(
+					{{column}},
+					{{column}} %in% filter_values,
+					NA
+				)
 		)
-	)
+}
 
+filter_values <- c(55, 66, 77, 88, 99) 
+df <- replace_with_NA(df, household.income, filter_values)
+df <- replace_with_NA(df, trust.in.parliament, filter_values)
+df <- replace_with_NA(df, trust.in.legal.system, filter_values)
+df <- replace_with_NA(df, trust.in.police, filter_values)
+df <- replace_with_NA(df, trust.in.politicians, filter_values)
+df <- replace_with_NA(df, trust.in.political.parties, filter_values)
+
+# For education we append 0 to the vector of values to be replaced with NA
+df <- replace_with_NA(df, education, append(filter_values, 0))
 ```
 
 For vote and political.interest the values we re-code are: 7, 8 and 9.
 
 ```{r}
 filter_values = c(7, 8 , 9)
+df <- replace_with_NA(df, political.interest, filter_values)
 
-df <- df |> 
-	mutate(
-		vote = replace(
-			vote,
-			vote %in% filter_values,
-			NA
-		),
-		political.interest = replace(
-			political.interest,
-			political.interest %in% filter_values,
-			NA
-		)
-	)
-
+# For education we append 3 to the vector of values to be replaced with NA
+df <- replace_with_NA(df, vote, append(filter_values,3))
 ```
 
-For age the value we re-code is 999, vote: 3, and education: 0.
+For age the value we re-code is 999.
 
 ```{r}
-df <- df |> 
-	mutate(
-		age = replace(
-			age,
-			age == 999,
-			NA
-		),
-		vote = replace(
-			vote,
-			vote == 3,
-			NA
-		),
-		education = replace(
-			education,
-			education == 0,
-			NA
-		)
-	)
+filter_values = c(999)
+df <- replace_with_NA(df, age, filter_values)
 ```
 
 ## **Reverse Encoding**
@@ -146,7 +131,38 @@ df <- df |>
 	)
 ```
 
+## **Trust in government systems**
+
+To create a continuous measure of trust in governmental systems, we combine the responses to five ESS trust items: trust in parliament, trust in the legal system, the police, politicians, and political parties. Each of these is measured on a 0-10 scale. For every respondent we take the mean of their responses to these questions and store it in a new variable: trust.in.government.system, which ranges from 0 (no trust) to 10 (complete trust). If a respondent did not answer all five questions, we base their score on the questions they did answer.
+
+```{r}
+# Calculate each respondents trust in government systems by taking the mean of the five trust questions
+df$trust.in.government.system <- rowMeans(df[, c("trust.in.parliament", "trust.in.legal.system", "trust.in.police",
+			 "trust.in.politicians", "trust.in.political.parties")], 
+			 na.rm = TRUE)
+
+```
 Current size of the data-set after selection: `{r} nrow(df)` rows and `{r} ncol(df)` columns.
+## **Changing Data Types**
+
+Education is measured using EISCED, which has seven ordered levels. Because this measure is ordinal, we treat education as a categorical variable. The lowest level is the reference group in the regression model.
+
+```{r}
+# Make education a factor with level 1 (lowest) the reference group
+df <- mutate(df,
+		  education = factor(
+			education,
+			levels = 1:7,
+			labels = c("I: < lower sec", "II: lower sec",
+								 "IIIb: lower upper sec", "IIIa: upper upper sec",
+								 "IV: adv. vocational", "V1: bachelor",
+								 "V2: master+")
+			)
+		)
+
+# Check the dummy coding
+contrasts(df$education)
+```
 
 ## Explorative Data Analysis
 
