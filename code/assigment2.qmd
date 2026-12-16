@@ -11,6 +11,7 @@ format:
     theme: Serif
     slide-number: true
     echo: true
+    smaller: true
 ---
 
 ## **Research question**
@@ -78,7 +79,7 @@ df <- rename(df,
 
 The data set contains several codes that represent responses that do not represent meaningful values for our analysis. We will re-code them as missing values
 
-## **re-coding**
+## **re-coding 1**
 For the five trust measures, education, and household income, we re-code the values 55, 66, 77, 88, and 99 to NA.
 
 ```{r}
@@ -106,6 +107,7 @@ df <- replace_with_NA(df, trust.in.political.parties, filter_values)
 df <- replace_with_NA(df, education, append(filter_values, 0))
 ```
 
+## **re-coding 2**
 For vote and political.interest the values we re-code are: 7, 8 and 9.
 
 ```{r}
@@ -116,6 +118,7 @@ df <- replace_with_NA(df, political.interest, filter_values)
 df <- replace_with_NA(df, vote, append(filter_values,3))
 ```
 
+## **re-coding 3**
 For age the value we re-code is 999.
 
 ```{r}

@@ -1270,12 +1270,12 @@ Nicolas Mathews
 </section>
 <section id="changing-names" class="slide level2">
 <h2><strong>Changing names</strong></h2>
-<div class="cell" data-fold="true">
+<div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href aria-label="1"></a><span class="co"># Read csv and store it in the data variable. </span></span>
 <span id="cb2-2"><a href aria-label="2"></a>full_data <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(here<span class="sc">::</span><span class="fu">here</span>(dataDir, <span class="st">&quot;ESS11e04_2.csv&quot;</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Current size of the data-set: 50116 rows and 691 columns.</p>
-<div class="cell" data-fold="true">
+<div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href aria-label="1"></a><span class="co"># Select the columns we will need and store it in a new table based on the codebook.</span></span>
 <span id="cb3-2"><a href aria-label="2"></a>df <span class="ot">&lt;-</span> <span class="fu">select</span>(full_data, agea, eisced, hinctnta, polintr, trstprl, trstlgl, trstplc, trstplt, trstprt, vote)</span>
 <span id="cb3-3"><a href aria-label="3"></a></span>
@@ -1336,8 +1336,8 @@ Nicolas Mathews
 </table>
 <p>The data set contains several codes that represent responses that do not represent meaningful values for our analysis. We will re-code them as missing values</p>
 </section>
-<section id="re-coding" class="slide level2">
-<h2><strong>re-coding</strong></h2>
+<section id="re-coding-1" class="slide level2">
+<h2><strong>re-coding 1</strong></h2>
 <p>For the five trust measures, education, and household income, we re-code the values 55, 66, 77, 88, and 99 to NA.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href aria-label="1"></a><span class="co"># The replace_with_NA function, takes a data-frame, a column from that data-frame and a vector of values. It replaces the values specified in the given column with NA.</span></span>
@@ -1363,6 +1363,9 @@ Nicolas Mathews
 <span id="cb4-21"><a href aria-label="21"></a><span class="co"># For education we append 0 to the vector of values to be replaced with NA</span></span>
 <span id="cb4-22"><a href aria-label="22"></a>df <span class="ot">&lt;-</span> <span class="fu">replace_with_NA</span>(df, education, <span class="fu">append</span>(filter_values, <span class="dv">0</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</section>
+<section id="re-coding-2" class="slide level2">
+<h2><strong>re-coding 2</strong></h2>
 <p>For vote and political.interest the values we re-code are: 7, 8 and 9.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href aria-label="1"></a>filter_values <span class="ot">=</span> <span class="fu">c</span>(<span class="dv">7</span>, <span class="dv">8</span> , <span class="dv">9</span>)</span>
@@ -1371,6 +1374,9 @@ Nicolas Mathews
 <span id="cb5-4"><a href aria-label="4"></a><span class="co"># For education we append 3 to the vector of values to be replaced with NA</span></span>
 <span id="cb5-5"><a href aria-label="5"></a>df <span class="ot">&lt;-</span> <span class="fu">replace_with_NA</span>(df, vote, <span class="fu">append</span>(filter_values,<span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</section>
+<section id="re-coding-3" class="slide level2">
+<h2><strong>re-coding 3</strong></h2>
 <p>For age the value we re-code is 999.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href aria-label="1"></a>filter_values <span class="ot">=</span> <span class="fu">c</span>(<span class="dv">999</span>)</span>
@@ -2527,7 +2533,7 @@ window.QuartoSupport = function () {
 'autoAnimateUnmatched': true,
 'jumpToSlide': true,
 'menu': {"side":"left","useTextContentForMissingTitles":true,"markers":false,"loadIcons":false,"custom":[{"title":"Tools","icon":"\u003ci class=\"fas fa-gear\">\u003c/i>","content":"\u003cul class=\"slide-menu-items\">\n\u003cli class=\"slide-tool-item active\" data-item=\"0\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.fullscreen(event)\">\u003ckbd>f\u003c/kbd> Fullscreen\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"1\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.speakerMode(event)\">\u003ckbd>s\u003c/kbd> Speaker View\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"2\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.overview(event)\">\u003ckbd>o\u003c/kbd> Slide Overview\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"3\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.togglePdfExport(event)\">\u003ckbd>e\u003c/kbd> PDF Export Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"4\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.toggleScrollView(event)\">\u003ckbd>r\u003c/kbd> Scroll View Mode\u003c/a>\u003c/li>\n\u003cli class=\"slide-tool-item\" data-item=\"5\">\u003ca href=\"#\" onclick=\"RevealMenuToolHandlers.keyboardHelp(event)\">\u003ckbd>?\u003c/kbd> Keyboard Help\u003c/a>\u003c/li>\n\u003c/ul>"}],"openButton":true,"openButtonLabel":"Slide menu"},
-'smaller': false,
+'smaller': true,
  
         // Display controls in the bottom right corner
         controls: false,
