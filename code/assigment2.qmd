@@ -171,6 +171,21 @@ df <- mutate(df,
 contrasts(df$education)
 ```
 
+## **Factorizing Vote** 
+```{r}
+# Make Vote a factor with level 1 indicating that the person voted and level 2 indicating a person didn't vote
+df <- df |>
+	mutate(vote = factor(
+					vote,
+					levels = 1:2,
+					labels = c("Voted", "Didn't vote")
+	))
+
+# check the dummy coding
+contrasts(df$vote)
+```
+
+
 ## Explorative Data Analysis
 
 ```{r}
