@@ -80,6 +80,7 @@ df <- rename(df,
 The data set contains several codes that represent responses that do not represent meaningful values for our analysis. We will re-code them as missing values
 
 ## **re-coding 1**
+
 For the five trust measures, education, and household income, we re-code the values 55, 66, 77, 88, and 99 to NA.
 
 ```{r}
@@ -108,6 +109,7 @@ df <- replace_with_NA(df, education, append(filter_values, 0))
 ```
 
 ## **re-coding 2**
+
 For vote and political.interest the values we re-code are: 7, 8 and 9.
 
 ```{r}
@@ -119,6 +121,7 @@ df <- replace_with_NA(df, vote, append(filter_values,3))
 ```
 
 ## **re-coding 3**
+
 For age the value we re-code is 999.
 
 ```{r}
@@ -148,6 +151,7 @@ df$trust.in.government.system <- rowMeans(df[, c("trust.in.parliament", "trust.i
 			 na.rm = TRUE)
 
 ```
+
 Current size of the data-set after selection: `{r} nrow(df)` rows and `{r} ncol(df)` columns.
 
 ## **Changing Data Types**
@@ -171,20 +175,20 @@ df <- mutate(df,
 contrasts(df$education)
 ```
 
-## **Factorizing Vote** 
+## **Factorizing Vote**
+
 ```{r}
-# Make Vote a factor with level 1 indicating that the person voted and level 2 indicating a person didn't vote
+# Make Vote a factor with encoding 1 indicating that the person voted and encoding 0 indicating a person didn't vote
 df <- df |>
 	mutate(vote = factor(
 					vote,
-					levels = 1:2,
-					labels = c("Voted", "Didn't vote")
+					levels = c(2, 1),
+					labels = c("Didn't vote", "Voted")
 	))
 
 # check the dummy coding
 contrasts(df$vote)
 ```
-
 
 ## Explorative Data Analysis
 
@@ -192,4 +196,95 @@ contrasts(df$vote)
 
 ```
 
+## Logistic Regression
 
+### Filtering N/A
+
+```{r}
+# Keep only respondents with no missing values on any variable in our models.
+df <- filter(df, !is.na(trust.in.government.system),
+						 !is.na(age),
+						 !is.na(education),
+						 !is.na(household.income),
+						 !is.na(political.interest),
+						 !is.na(vote))
+```
+
+After removing missing values,`r{r} nrow(df)` respondents remain.
+
+### Defining the model
+
+We build the model in steps. We start with fixed background characteristics (age, education), then add household income, then political interest, and finally trust in government systems, an attitude that may itself be shaped by the earlier variables. In the last step we again test whether the effect of political interest differs between education levels.
+
+```{r}
+# Model 1: age only
+fit1 <- glm(vote ~ age, family = binomial, data = df)
+# Model 2: add education
+fit2 <- update(fit1, . ~ . + education)
+# Model 3: add household income
+fit3 <- update(fit2, . ~ . + household.income)
+# Model 4: add political interest
+fit4 <- update(fit3, . ~ . + political.interest)
+# Model 5: add trust in government systems
+fit5 <- update(fit4, . ~ . + trust.in.government.system)
+# Model 6: interaction - does the effect of political interest on voting
+# differ between education levels?
+fit6 <- update(fit5, . ~ . + education:political.interest)
+
+```
+
+### Model comparison
+
+```{r}
+# Fit statistics of all models
+fits <- list(fit1 = fit1, fit2 = fit2, fit3 = fit3,
+						 fit4 = fit4, fit5 = fit5, fit6 = fit6)
+
+modelfitvalues <- cbind(
+	Deviance = sapply(fits, deviance),
+	AIC      = sapply(fits, AIC),
+	BIC      = sapply(fits, BIC)
+)
+round(modelfitvalues, 3)
+
+# Anova test: does each model fit significantly better than the previous one?
+anova(fit1, fit2, fit3, fit4, fit5, test = "LRT")
+```
+
+Each of the first five steps clearly improves the model: deviance, AIC and BIC drop at every step and all likelihood ratio tests are significant (p \< .001).
+
+Political interest gives by far the largest improvement. The deviance drops by about 1,971, almost twice as much as education (1,110) and more than four times as much as income (458). Trust in government systems adds a smaller but still clear improvement (286).
+
+Adding the interaction between education and political interest (fit6) lowers the deviance by only 18 for six extra coefficients. AIC drops by just 6 points, while BIC even increases by about 45 points. The extra fit does not justify the extra complexity, so we choose fit5 as our final model: it is simpler and fits practically as well as fit6.
+
+```{r}
+final_model <- fit5
+```
+
+## **Final model: odds ratios**
+
+The logistic model predicts the log-odds of voting:
+
+Raw coefficients are on the log-odds scale and hard to read, so we exponentiate them into odds ratio's
+
+```{r}
+broom::tidy(final_model, conf.int = TRUE, exponentiate = TRUE) |>
+	knitr::kable(digits = 3)
+```
+
+```{r}
+# Odds ratios
+OR <- exp(coef(final_model))
+
+OR
+```
+
+## **Final model: interpretation of coefficients**
+
+All predictors are significant (p \< .001). All effects are controlled for the other variables.
+
+- **Political interest** is the strongest predictor: each step higher on the 1–4 scale multiplies the odds of voting by 1.91.
+- **Trust in government systems:** each extra point of trust (0–10) multiplies the odds of voting by 1.12. From 0 to 10 trust, that adds up to about 3.1 times higher odds.
+- **Household income:** each decile higher multiplies the odds by 1.09. From the 1st to the 10th decile, that adds up to about 2.1 times higher odds.
+- **Age:** each year older multiplies the odds by 1.03. Ten years older gives about 1.29 times higher odds, and 50 years older about 3.6 times higher odds.
+- **Education:** all groups have higher odds of voting than the lowest group, and the odds ratio rises steadily with education level: from 1.27 (lower secondary) to 1.78 (upper secondary), 1.82 (advanced vocational) and about 2.17 for both bachelor's and master's. Bachelor's and master's hardly differ from each other.
