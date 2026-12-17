@@ -80,6 +80,7 @@ df <- rename(df,
 The data set contains several codes that represent responses that do not represent meaningful values for our analysis. We will re-code them as missing values
 
 ## **re-coding 1**
+
 For the five trust measures, education, and household income, we re-code the values 55, 66, 77, 88, and 99 to NA.
 
 ```{r}
@@ -108,6 +109,7 @@ df <- replace_with_NA(df, education, append(filter_values, 0))
 ```
 
 ## **re-coding 2**
+
 For vote and political.interest the values we re-code are: 7, 8 and 9.
 
 ```{r}
@@ -119,6 +121,7 @@ df <- replace_with_NA(df, vote, append(filter_values,3))
 ```
 
 ## **re-coding 3**
+
 For age the value we re-code is 999.
 
 ```{r}
@@ -148,6 +151,7 @@ df$trust.in.government.system <- rowMeans(df[, c("trust.in.parliament", "trust.i
 			 na.rm = TRUE)
 
 ```
+
 Current size of the data-set after selection: `{r} nrow(df)` rows and `{r} ncol(df)` columns.
 
 ## **Changing Data Types**
@@ -177,4 +181,36 @@ contrasts(df$education)
 
 ```
 
+## Logistic Regression
 
+### Defining the model
+
+```{r}
+fit1 <- glm(vote ~ age, family = binomial, data = df)
+
+fit2 <- update(fit1, . ~ . + education)
+
+fit3 <- update(fit2, . ~ . + household.income)
+
+fit4 <- update(fit3, . ~ . + political.interest)
+
+fit5 <- update(fit4, . ~ . + trust.in.government.system)
+
+
+```
+
+### Model comparison
+
+```{r}
+# Fit statistics of all models
+AICvalues <- rbind(AIC(fit1), AIC(fit2), AIC(fit3), AIC(fit4), AIC(fit5))
+BICvalues <- rbind(BIC(fit1), BIC(fit2), BIC(fit3), BIC(fit4), BIC(fit5))
+
+modelfitvalues <- cbind(AICvalues, BICvalues)
+rownames(modelfitvalues) <- c("fit1", "fit2", "fit3", "fit4", "fit5")
+colnames(modelfitvalues) <- c("AIC", "BIC")
+modelfitvalues
+
+# Anova test: does each model fit significantly better than the previous one?
+anova(fit1, fit2, fit3, fit4, fit5, test = "Chisq")
+```
