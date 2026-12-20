@@ -188,8 +188,56 @@ contrasts(df$vote)
 
 ## Explorative Data Analysis
 
+Our outcome variable is Vote. So we are going to model the decisions based on the boundry of 0.5. Let's first Explore the different possible correlations between our predictor variables and the outcome variable.
+
+
+## **Trust in governmental systems: frequency distribution** 
 ```{r}
+# creates a plot to show the frequency distribution for trust in government systems.
+ggplot(data = df, aes(x= trust.in.government.system)) +
+	geom_histogram() 
+labs(x = "Trust in government systems (0-10)",
+		 y = "Count",
+		 title = "Frequency distribution Trust in government systems") +
+	theme_minimal()
+```
+Very roughly, a normal distribution. However, the lower end is over-represented compared to the upper-end. 
+
+## **Frequency distribution vote**
+```{r}
+# Creates a plot that shows the frequency distribution for the vote variable. 
+ggplot(data = df, aes(x= vote)) +
+	geom_bar() +
+	geom_text(stat ="count", aes(label = ..count..), vjust = -0.5) 
+labs(x = "vote (0-10)",
+		 y = "Count",
+		 title = "Frequency distribution voting behaviour") +
+	theme_minimal()
 
 ```
+This shows significantly more people in our data-set voted, than those who didn't. 36293 people in our data-set voted compared to 10177 who didn't. The difference is `{r} 36293 - 10177`. We have 3646 NA's which is `{r} 3646 / (36293 + 10177) * 100 ` % of the answered amount.
 
+## **correlation analysis**
+```{r}
 
+# Gets the means and standard deviation needed for the trust in government based on voting behavior.
+vote_means_df <- df |> group_by(vote) |> 
+			summarise(
+				means = mean(trust.in.government.system, na.rm = TRUE),
+				sd_trust = sd(trust.in.government.system, na.rm = TRUE)
+				
+			)
+# Create a plot of mean and standard deviation for trust in government systems based on voting behavior.
+ggplot(data = vote_means_df, aes(x = vote, y= means)) +
+	geom_point() +
+	geom_text(aes(label = round(after_stat(y),2)), nudge_x= -0.25, nudge_y = 0.1, size = 3) + # The mean dot with the value.
+  geom_errorbar(
+    aes(ymin = means - sd_trust, ymax = means + sd_trust), # Error margins showing the standard deviation
+    width = 0.2) +
+	labs(
+		title = "Mean trust in government systems by voting behaviour",
+		x = "voting behaviour",
+		y = "Mean trust in government systems (0-10)" )
+
+```
+This plot shows a correlation between ones trust in government systems and whether they voted. People who voted have a mean trust in government systems of 4.72 and those who didn't have ha mean trust in government systems of 3.89. A difference of 0.88. In our dataset the NA's scored even higher at 5.19, This could be because we removed those who weren't eligible to vote. Perhaps, the younger participants in these surveys (who aren't eligible to vote) cause this increase.
